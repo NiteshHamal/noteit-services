@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+test
+**/*.spec.ts
+.env
+.git
+.github
+gateway
+docker
+*.md
