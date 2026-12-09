@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 class NoteService
 {
     /** Columns a client may set directly. */
-    private const FIELDS = ['title', 'icon', 'parent_id', 'body', 'is_pinned'];
+    private const FIELDS = ['title', 'icon', 'cover', 'parent_id', 'body', 'is_pinned'];
 
     public function __construct(private readonly NoteRepositoryInterface $notes) {}
 

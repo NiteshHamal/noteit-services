@@ -81,4 +81,13 @@ class NotePageTreeApiTest extends TestCase
         $this->getJson('/api/v1/notes?parent_id=root')->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Root');
         $this->getJson("/api/v1/notes?parent_id={$root->id}")->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Child');
     }
+
+    public function test_a_page_cover_can_be_set_and_removed(): void
+    {
+        $page = $this->page();
+
+        $this->patchJson("/api/v1/notes/{$page->id}", ['cover' => 'ocean'])->assertOk()->assertJsonPath('data.cover', 'ocean');
+        $this->patchJson("/api/v1/notes/{$page->id}", ['cover' => null])->assertOk()->assertJsonPath('data.cover', null);
+        $this->patchJson("/api/v1/notes/{$page->id}", ['cover' => 'url(javascript:x)'])->assertJsonValidationErrors('cover');
+    }
 }

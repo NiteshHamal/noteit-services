@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Note extends Model
 {
+    /** Cover colours a page may use (the client's palette names). */
+    public const COVERS = ['gray', 'blue', 'purple', 'green', 'orange', 'pink', 'teal', 'brown', 'red', 'sunset', 'ocean', 'forest'];
+
     use HasFactory;
     use SearchesText;
 
