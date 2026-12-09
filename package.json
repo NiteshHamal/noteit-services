@@ -1,7 +1,7 @@
 {
   "name": "noteit-services",
   "version": "1.0.0",
-  "description": "NoteIt microservices: reminder scheduler and notifier (NestJS), plus an nginx API gateway",
+  "description": "NoteIt microservices: reminder scheduler and notifier (NestJS)",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -13,8 +13,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "start:scheduler": "node dist/scheduler/main.js",
-    "start:notifier": "node dist/notifier/main.js"
+    "start:scheduler": "node --env-file-if-exists=.env dist/scheduler/main.js",
+    "start:notifier": "node --env-file-if-exists=.env dist/notifier/main.js"
   },
   "dependencies": {
     "@azure/identity": "^4.14.1",

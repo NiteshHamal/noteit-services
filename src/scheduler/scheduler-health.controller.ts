@@ -4,7 +4,7 @@ import { MESSAGE_BROKER, type MessageBroker } from '../messaging/message-broker.
 import { ReminderScheduler } from './reminder-scheduler.js';
 
 /**
- * Container probes. The scheduler serves no other HTTP traffic.
+ * Health probes. The scheduler serves no other HTTP traffic.
  *   GET /health        liveness: the process is up
  *   GET /health/ready  readiness: broker connected and core's circuit not open, plus the poll status
  */

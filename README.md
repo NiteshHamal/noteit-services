@@ -6,7 +6,6 @@ team chat through a webhook).
 
 | Service | Tech | Port | Job |
 |---|---|---|---|
-| `gateway` | nginx | 8080 | single public entry point in front of core: rate limits, `X-Request-ID`, blocks `/api/internal/*` |
 | `scheduler` | NestJS | 3001 | polls core for what is coming up and publishes `reminder.due` messages |
 | `notifier` | NestJS | 3002 | consumes `reminder.due`, stores one notification per user + reminder, serves the feed core shows |
 
@@ -14,14 +13,14 @@ Core is the NoteIt Laravel app (`../NoteIt`). It stays the owner of users, to-do
 its own `notifier` database (database-per-service).
 
 ```
-            ┌─────────┐        ┌──────────────────────┐
-browser ──▶ │ gateway │ ─────▶ │ core (Laravel)       │ ◀── GET /api/internal/v1/reminders ──┐
-            └─────────┘        │  /api/v1/notifications ── GET /notifications ──┐             │
-                               └──────────────────────┘                        │             │
-                                                                         ┌─────▼─────┐  ┌────┴──────┐
-                                         RabbitMQ / Service Bus          │ notifier  │  │ scheduler │
-                                   [reminders] ◀── reminder.due ─────────┤  + MySQL  │◀─┤           │
-                                                                         └───────────┘  └───────────┘
+                         ┌──────────────────────┐
+browser ───────────────▶ │ core (Laravel)       │ ◀── GET /api/internal/v1/reminders ──┐
+                         │  /api/v1/notifications ── GET /notifications ──┐           │
+                         └──────────────────────┘                        │           │
+                                                                   ┌─────▼─────┐  ┌──┴────────┐
+                                   RabbitMQ / Service Bus          │ notifier  │  │ scheduler │
+                             [reminders] ◀── reminder.due ─────────┤  + MySQL  │◀─┤           │
+                                                                   └───────────┘  └───────────┘
 ```
 
 ## How a reminder travels
@@ -47,7 +46,7 @@ browser ──▶ │ gateway │ ─────▶ │ core (Laravel)       �
 
 ## Reliability patterns
 
-* **Port and adapters messaging**: `MessageBroker` with RabbitMQ (compose), Azure Service Bus (cloud) and
+* **Port and adapters messaging**: `MessageBroker` with RabbitMQ (local), Azure Service Bus (cloud) and
   in-memory (tests) drivers, all with the same at-least-once semantics.
 * **Retries and dead-lettering**: a failing handler is retried with exponential backoff (1 s, 2 s, 4 s … max 30 s);
   after `BROKER_MAX_DELIVERIES` (5) or on a `PermanentFailure` (malformed message) it goes to `reminders.dlq`
@@ -57,49 +56,45 @@ browser ──▶ │ gateway │ ─────▶ │ core (Laravel)       �
   lets one probe through.
 * **Timeouts everywhere**: core calls 5 s, webhook 5 s; core's own call to the notifier 2 s, after which the
   dashboard just shows no reminders.
-* **Correlation IDs**: `X-Request-ID` from the gateway is passed to core; each scheduler poll gets one ID that
+* **Correlation IDs**: core passes its `X-Request-ID` to the notifier; each scheduler poll gets one ID that
   goes on every message it publishes and into the notifier's log lines and stored row.
 * **Probes**: `GET /health` (liveness) and `GET /health/ready` (readiness: broker, plus the database for the
-  notifier and core's circuit state for the scheduler) on both services; `GET /gateway/health` on the gateway.
+  notifier and core's circuit state for the scheduler) on both services.
 * **Retention**: the notifier deletes notifications older than `NOTIFIER_RETENTION_DAYS` (30) every hour.
 * **Graceful shutdown**: on SIGTERM the scheduler stops polling and waits for a running poll; both services close their
   broker and database connections (unacknowledged messages are simply redelivered).
 
-## Run the whole stack (Docker)
+## Run it locally
 
-Clone this repo next to the NoteIt repo, then:
-
-```bash
-cp .env.example .env
-#   APP_KEY:               (cd ../NoteIt && php artisan key:generate --show)
-#   NOTEIT_INTERNAL_TOKEN: openssl rand -hex 32
-#   and change the passwords
-docker compose up -d --build
-```
-
-Open http://localhost:8080 and sign in as `demo@noteit.test` / `password`. Add a to-do due in about 10 minutes;
-within a minute it appears under **🔔 Reminders** on the dashboard. RabbitMQ's management UI is on
-http://localhost:15672.
-
-Containers: `gateway`, `core`, `core-scheduler` (Laravel's own scheduled jobs), `scheduler`, `notifier`, `mysql`
-(core's `noteit` database and the notifier's `notifier` database), `rabbitmq`.
-
-## Develop
-
-Node 24+.
+You need Node 24+, MySQL and RabbitMQ (`brew install rabbitmq && brew services start rabbitmq`), and NoteIt running
+next to it (`php artisan serve` in the NoteIt repo).
 
 ```bash
 npm install
+npm run build
+cp .env.example .env      # set NOTEIT_INTERNAL_TOKEN (openssl rand -hex 32) and the MySQL password
+npm run start:scheduler   # http://localhost:3001/health
+npm run start:notifier    # in a second terminal, http://localhost:3002/health
+```
+
+In NoteIt's `.env` set the same `NOTEIT_INTERNAL_TOKEN` and `NOTEIT_NOTIFIER_URL=http://localhost:3002`, then restart
+`php artisan serve`. Add a to-do due in about 10 minutes; within a minute it appears under **🔔 Reminders** on the
+dashboard. RabbitMQ's management UI (if enabled) is on http://localhost:15672.
+
+The start scripts read `.env`; variables set in the shell win.
+
+## Develop
+
+```bash
 npm test            # Vitest: unit tests + Nest e2e tests with supertest (no infrastructure needed)
 npm run typecheck
 npm run build
 ```
 
-Run one service against a local NoteIt (`php artisan serve`, with `NOTEIT_INTERNAL_TOKEN` set in its `.env`):
+To try the notifier without RabbitMQ or MySQL:
 
 ```bash
-npm run build
-BROKER_DRIVER=memory NOTIFIER_STORE=memory NOTEIT_INTERNAL_TOKEN=… LOG_PRETTY=true npm run start:notifier
+BROKER_DRIVER=memory NOTIFIER_STORE=memory NOTEIT_INTERNAL_TOKEN=… npm run start:notifier
 ```
 
 `BROKER_DRIVER=memory` keeps messages inside one process, so the scheduler and notifier only talk to each other
@@ -117,7 +112,7 @@ through RabbitMQ or Service Bus.
 | `BROKER_MAX_DELIVERIES` | both | `5` | RabbitMQ delivery limit before dead-lettering |
 | `PORT` | both | 3001 / 3002 | |
 | `LOG_PRETTY` | both | `false` | JSON logs unless true |
-| `CORE_URL` | scheduler | `http://core:8080` | |
+| `CORE_URL` | scheduler | `http://localhost:8000` | |
 | `CORE_TIMEOUT_MS` | scheduler | `5000` | |
 | `CORE_CIRCUIT_THRESHOLD` / `CORE_CIRCUIT_RESET_MS` | scheduler | `3` / `30000` | |
 | `REMINDER_LEAD_MINUTES` | scheduler | `15` | how early reminders go out |
@@ -128,20 +123,14 @@ through RabbitMQ or Service Bus.
 | `NOTIFIER_DB_HOST` / `_PORT` / `_DATABASE` / `_USERNAME` / `_PASSWORD` | notifier | `localhost` / `3306` / `notifier` / `notifier` / – | |
 | `NOTIFIER_DB_SSL_CA` | notifier | – | CA bundle path; turns on verified TLS (Azure Database for MySQL) |
 | `NOTIFIER_DB_CREATE` | notifier | `false` | create the database if missing |
-| `NOTIFIER_DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | notifier | `false` | MySQL 8 auth over plain TCP; only on a private network such as compose |
+| `NOTIFIER_DB_ALLOW_PUBLIC_KEY_RETRIEVAL` | notifier | `false` | MySQL 8 auth over plain TCP; only on a trusted network such as localhost |
 | `NOTIFIER_RETENTION_DAYS` | notifier | `30` | `0` keeps everything |
 | `NOTIFIER_CONCURRENCY` | notifier | `5` | messages handled in parallel |
 | `REMINDER_WEBHOOK_URL` | notifier | – | optional shared webhook (one channel for all users: for demos and operations) |
 
-Gateway: `CORE_UPSTREAM`, `GATEWAY_RATE_LIMIT` (20r/s), `GATEWAY_RATE_BURST` (40), `GATEWAY_AUTH_RATE_LIMIT`
-(10r/m for login/register), `GATEWAY_AUTH_RATE_BURST` (5), `GATEWAY_TRUSTED_PROXIES`, `NGINX_RESOLVER`.
-
 ## CI/CD
 
-`.github/workflows/ci.yml`: type-check, tests and build; then one image per service (`noteit-gateway`,
-`noteit-scheduler`, `noteit-notifier`) from a matrix. Each image is smoke-tested (`nginx -t` for the gateway;
-boot + probes + feed auth for the services) and scanned with Trivy (report only). On `main` and `v*` tags they are
-pushed to `ghcr.io/<owner>/…`.
+`.github/workflows/ci.yml` runs the type check, the tests and the build on every push and pull request.
 
 ## Layout
 
@@ -152,8 +141,6 @@ src/core-client/   typed client for core's internal API (timeouts, circuit break
 src/scheduler/     ReminderScheduler (poll → publish), health
 src/notifier/      RemindersConsumer, NotificationStore (MySQL / in-memory), webhook channel, feed API, retention
 test/              Nest e2e tests (supertest)
-gateway/           nginx template + Dockerfile
-docker/mysql/      creates the notifier's database and user on first start
 ```
 
 ## Known limits

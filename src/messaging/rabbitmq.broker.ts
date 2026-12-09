@@ -19,7 +19,7 @@ interface Subscription {
 }
 
 /**
- * RabbitMQ driver for docker compose.
+ * RabbitMQ driver (local development).
  *
  * Quorum queues let the broker count deliveries (`x-delivery-limit`), and exhausted or rejected
  * messages are dead-lettered to `<queue>.dlq`. That mirrors Service Bus's MaxDeliveryCount and

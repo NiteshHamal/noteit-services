@@ -13,7 +13,7 @@ export class NotificationsController {
 
   /**
    * GET /notifications?user_id=1&limit=20 — one user's reminders, newest first.
-   * Internal: core calls it for the dashboard with the shared token; the gateway never exposes it.
+   * Internal: core calls it for the dashboard with the shared token; never expose it to browsers.
    */
   @Get('notifications')
   @UseGuards(InternalTokenGuard)

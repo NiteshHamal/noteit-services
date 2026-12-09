@@ -1,6 +1,6 @@
 /**
  * Typed access to environment variables. Configuration is read once at bootstrap
- * (twelve-factor style), so the same image runs under docker compose and on Azure.
+ * (twelve-factor style), so the same build runs locally and on Azure.
  */
 export function env(name: string, fallback?: string): string {
   const value = process.env[name];

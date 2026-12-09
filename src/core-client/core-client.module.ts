@@ -8,7 +8,7 @@ import { CORE_CLIENT, CoreClient } from './core-client.js';
       provide: CORE_CLIENT,
       useFactory: () =>
         new CoreClient({
-          baseUrl: env('CORE_URL', 'http://core:8080'),
+          baseUrl: env('CORE_URL', 'http://localhost:8000'),
           token: env('NOTEIT_INTERNAL_TOKEN'),
           timeoutMs: envInt('CORE_TIMEOUT_MS', 5000),
           failureThreshold: envInt('CORE_CIRCUIT_THRESHOLD', 3),

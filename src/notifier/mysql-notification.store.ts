@@ -16,7 +16,7 @@ export interface MySqlOptions {
   createDatabase: boolean;
   /**
    * Let mysql2 fetch the server's RSA key for caching_sha2_password over plain TCP.
-   * Only for a private network such as docker compose; in Azure use TLS (sslCaPath) instead.
+   * Only on a trusted network such as localhost; in Azure use TLS (sslCaPath) instead.
    */
   allowPublicKeyRetrieval?: boolean;
 }

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
-/** Header that carries one request's ID through gateway → core → notifier, and scheduler → queue → notifier. */
+/** Header that carries one request's ID through core → notifier, and scheduler → queue → notifier. */
 export const CORRELATION_HEADER = 'x-request-id';
 
 export interface CorrelatedRequest extends Request {

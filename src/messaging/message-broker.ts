@@ -15,7 +15,7 @@ export interface SubscribeOptions {
 }
 
 /**
- * Cloud-agnostic queue abstraction (port and adapters). Drivers: RabbitMQ (docker compose),
+ * Cloud-agnostic queue abstraction (port and adapters). Drivers: RabbitMQ (local),
  * Azure Service Bus (cloud) and in-memory (tests).
  *
  * Delivery is at least once on every driver:
