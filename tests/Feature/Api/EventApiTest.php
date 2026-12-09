@@ -1,0 +1,117 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use App\Models\Event;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class EventApiTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::factory()->create();
+        Sanctum::actingAs($this->user);
+    }
+
+    public function test_a_single_event_can_be_created(): void
+    {
+        $this->postJson('/api/v1/events', [
+            'title' => 'Dentist',
+            'starts_at' => '2027-01-12T09:00:00Z',
+            'ends_at' => '2027-01-12T10:00:00Z',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.recurrence', 'none')
+            ->assertJsonPath('data.starts_at', '2027-01-12T09:00:00+00:00');
+    }
+
+    public function test_a_recurring_event_keeps_its_rule(): void
+    {
+        $this->postJson('/api/v1/events', [
+            'title' => 'Lecture',
+            'starts_at' => '2027-01-11T10:00:00Z',
+            'ends_at' => '2027-01-11T12:00:00Z',
+            'recurrence' => 'weekly',
+            'recurrence_interval' => 2,
+            'recurrence_until' => '2027-04-01',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.recurrence', 'weekly')
+            ->assertJsonPath('data.recurrence_interval', 2)
+            ->assertJsonPath('data.recurrence_until', '2027-04-01');
+    }
+
+    public function test_end_must_be_after_start(): void
+    {
+        $this->postJson('/api/v1/events', [
+            'title' => 'Backwards',
+            'starts_at' => '2027-01-12T10:00:00Z',
+            'ends_at' => '2027-01-12T09:00:00Z',
+        ])->assertUnprocessable()->assertJsonValidationErrors('ends_at');
+    }
+
+    public function test_unknown_recurrence_is_rejected(): void
+    {
+        $this->postJson('/api/v1/events', [
+            'title' => 'X',
+            'starts_at' => '2027-01-12T09:00:00Z',
+            'ends_at' => '2027-01-12T10:00:00Z',
+            'recurrence' => 'yearly',
+        ])->assertUnprocessable()->assertJsonValidationErrors('recurrence');
+    }
+
+    public function test_partial_update_cannot_make_the_end_precede_the_start(): void
+    {
+        $event = Event::factory()->create([
+            'user_id' => $this->user->id,
+            'starts_at' => '2027-01-12 09:00:00',
+            'ends_at' => '2027-01-12 10:00:00',
+        ]);
+
+        $this->patchJson('/api/v1/events/'.$event->id, ['ends_at' => '2027-01-12T08:00:00Z'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('ends_at');
+    }
+
+    public function test_switching_back_to_no_recurrence_resets_the_rule(): void
+    {
+        $event = Event::factory()->create([
+            'user_id' => $this->user->id,
+            'recurrence' => 'daily',
+            'recurrence_interval' => 3,
+            'recurrence_until' => '2027-06-01',
+        ]);
+
+        $this->patchJson('/api/v1/events/'.$event->id, ['recurrence' => 'none'])
+            ->assertOk()
+            ->assertJsonPath('data.recurrence_interval', 1)
+            ->assertJsonPath('data.recurrence_until', null);
+    }
+
+    public function test_an_event_can_be_deleted(): void
+    {
+        $event = Event::factory()->create(['user_id' => $this->user->id]);
+
+        $this->deleteJson('/api/v1/events/'.$event->id)->assertNoContent();
+
+        $this->assertDatabaseMissing('events', ['id' => $event->id]);
+    }
+
+    public function test_other_users_events_are_not_accessible(): void
+    {
+        $foreign = Event::factory()->create();
+
+        $this->getJson('/api/v1/events/'.$foreign->id)->assertNotFound();
+        $this->patchJson('/api/v1/events/'.$foreign->id, ['title' => 'Hacked'])->assertNotFound();
+        $this->deleteJson('/api/v1/events/'.$foreign->id)->assertNotFound();
+    }
+}

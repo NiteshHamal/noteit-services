@@ -1,1 +1,0 @@
-export const SCHEDULER_OPTIONS = Symbol('SCHEDULER_OPTIONS');

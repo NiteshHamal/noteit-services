@@ -1,3 +1,0 @@
-export const NOTIFICATION_STORE = Symbol('NOTIFICATION_STORE');
-export const DELIVERY_CHANNEL = Symbol('DELIVERY_CHANNEL');
-export const NOTIFIER_OPTIONS = Symbol('NOTIFIER_OPTIONS');
