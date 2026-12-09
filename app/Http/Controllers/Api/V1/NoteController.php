@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Note\NoteReorderRequest;
 use App\Http\Requests\Note\NoteStoreRequest;
 use App\Http\Requests\Note\NoteUpdateRequest;
 use App\Http\Resources\NoteResource;
@@ -55,6 +56,17 @@ class NoteController extends Controller
     public function update(NoteUpdateRequest $request, int $id): NoteResource
     {
         return new NoteResource($this->notes->update($request->user(), $id, $request->validated()));
+    }
+
+    /**
+     * POST /api/v1/notes/reorder {parent_id, ids}
+     * Puts the listed pages under parent_id (null = top level), in that order. Returns the pages that changed.
+     */
+    public function reorder(NoteReorderRequest $request): AnonymousResourceCollection
+    {
+        $data = $request->validated();
+
+        return NoteResource::collection($this->notes->reorder($request->user(), $data['parent_id'], $data['ids']));
     }
 
     /** DELETE /api/v1/notes/{id} -> 204 (sub-pages are deleted too) */

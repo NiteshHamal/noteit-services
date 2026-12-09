@@ -36,6 +36,7 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::middleware('auth:sanctum')->group(function () {
+        Route::post('notes/reorder', [NoteController::class, 'reorder']);
         Route::apiResource('notes', NoteController::class);
         Route::apiResource('todos', TodoController::class);
         Route::apiResource('events', EventController::class);

@@ -23,12 +23,14 @@ class Note extends Model
     /** Mirror the column default so a freshly created note reports false, not null. */
     protected $attributes = [
         'is_pinned' => false,
+        'position' => 0,
     ];
 
     protected function casts(): array
     {
         return [
             'is_pinned' => 'boolean',
+            'position' => 'integer',
         ];
     }
 

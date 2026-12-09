@@ -39,4 +39,16 @@ interface NoteRepositoryInterface extends RepositoryInterface
      * @param  list<string>  $names
      */
     public function syncTags(User $user, Note $note, array $names): void;
+
+    /** The position after the last sibling under $parentId (null = top level). */
+    public function nextPosition(User $user, ?int $parentId): int;
+
+    /** Set one page's parent and position without touching updated_at. */
+    public function place(User $user, int $id, ?int $parentId, int $position): void;
+
+    /**
+     * @param  list<int>  $ids
+     * @return Collection<int, Note>
+     */
+    public function manyForUser(User $user, array $ids): Collection;
 }

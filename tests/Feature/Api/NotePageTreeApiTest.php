@@ -90,4 +90,53 @@ class NotePageTreeApiTest extends TestCase
         $this->patchJson("/api/v1/notes/{$page->id}", ['cover' => null])->assertOk()->assertJsonPath('data.cover', null);
         $this->patchJson("/api/v1/notes/{$page->id}", ['cover' => 'url(javascript:x)'])->assertJsonValidationErrors('cover');
     }
+
+    public function test_new_pages_go_after_their_siblings(): void
+    {
+        $first = $this->postJson('/api/v1/notes', ['title' => 'One'])->json('data');
+        $second = $this->postJson('/api/v1/notes', ['title' => 'Two'])->json('data');
+
+        $this->assertGreaterThan($first['position'], $second['position']);
+    }
+
+    public function test_pages_can_be_reordered_and_moved_in_one_request(): void
+    {
+        $parent = $this->page(['title' => 'Parent']);
+        $a = $this->page(['title' => 'A']);
+        $b = $this->page(['title' => 'B']);
+        $child = $this->page(['title' => 'Child', 'parent_id' => $parent->id]);
+        $stamp = $a->fresh()->updated_at;
+
+        $this->postJson('/api/v1/notes/reorder', ['parent_id' => $parent->id, 'ids' => [$b->id, $child->id, $a->id]])
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $b->id)
+            ->assertJsonPath('data.0.parent_id', $parent->id)
+            ->assertJsonPath('data.2.position', 2);
+
+        $this->assertSame([$b->id, $child->id, $a->id], Note::where('parent_id', $parent->id)->orderBy('position')->pluck('id')->all());
+        $this->assertEquals($stamp, $a->fresh()->updated_at, 'reordering is not an edit');
+
+        $this->postJson('/api/v1/notes/reorder', ['parent_id' => null, 'ids' => [$a->id]])->assertOk()->assertJsonPath('data.0.parent_id', null);
+    }
+
+    public function test_reorder_refuses_cycles_and_other_users_pages(): void
+    {
+        $a = $this->page();
+        $b = $this->page(['parent_id' => $a->id]);
+        $other = Note::create(['user_id' => User::factory()->create()->id, 'title' => 'Not mine']);
+
+        $this->postJson('/api/v1/notes/reorder', ['parent_id' => $b->id, 'ids' => [$a->id]])->assertJsonValidationErrors('parent_id');
+        $this->postJson('/api/v1/notes/reorder', ['parent_id' => null, 'ids' => [$other->id]])->assertJsonValidationErrors('ids.0');
+        $this->postJson('/api/v1/notes/reorder', ['parent_id' => null, 'ids' => [$a->id, $a->id]])->assertJsonValidationErrors('ids.0');
+        $this->assertSame($a->id, $b->fresh()->parent_id);
+    }
+
+    public function test_moving_a_page_puts_it_last_under_the_new_parent(): void
+    {
+        $parent = $this->page();
+        $this->page(['parent_id' => $parent->id, 'position' => 5]);
+        $page = $this->page();
+
+        $this->patchJson("/api/v1/notes/{$page->id}", ['parent_id' => $parent->id])->assertOk()->assertJsonPath('data.position', 6);
+    }
 }

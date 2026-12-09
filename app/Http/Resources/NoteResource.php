@@ -21,6 +21,7 @@ class NoteResource extends JsonResource
             'icon' => $this->icon,
             'cover' => $this->cover,
             'parent_id' => $this->parent_id,
+            'position' => $this->position,
             'body' => $this->body,
             // Markdown rendered on the server; raw HTML in the note is stripped and unsafe links are blocked.
             'body_html' => Str::markdown($this->body ?? '', [

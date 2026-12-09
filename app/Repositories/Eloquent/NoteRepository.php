@@ -52,6 +52,24 @@ class NoteRepository extends BaseRepository implements NoteRepositoryInterface
         return $parentId === null ? null : (int) $parentId;
     }
 
+    public function nextPosition(User $user, ?int $parentId): int
+    {
+        $max = $user->notes()->where('parent_id', $parentId)->max('position');
+
+        return $max === null ? 0 : (int) $max + 1;
+    }
+
+    public function place(User $user, int $id, ?int $parentId, int $position): void
+    {
+        // a plain update: reordering is not an edit, so updated_at stays as it was
+        $user->notes()->whereKey($id)->toBase()->update(['parent_id' => $parentId, 'position' => $position]);
+    }
+
+    public function manyForUser(User $user, array $ids): Collection
+    {
+        return $user->notes()->with('tags')->whereKey($ids)->orderBy('position')->get();
+    }
+
     public function syncTags(User $user, Note $note, array $names): void
     {
         $tagIds = collect($names)
