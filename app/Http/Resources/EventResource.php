@@ -21,6 +21,7 @@ class EventResource extends JsonResource
             'color' => $this->color,
             'starts_at' => $this->starts_at?->toIso8601String(),
             'ends_at' => $this->ends_at?->toIso8601String(),
+            'all_day' => (bool) $this->all_day,
             'recurrence' => $this->recurrence,
             'recurrence_interval' => $this->recurrence_interval,
             'recurrence_until' => $this->recurrence_until?->toDateString(),

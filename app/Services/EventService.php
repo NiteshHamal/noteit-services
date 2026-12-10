@@ -40,6 +40,7 @@ class EventService
             'color' => $data['color'] ?? null,
             'starts_at' => Time::toUtc($data['starts_at']),
             'ends_at' => Time::toUtc($data['ends_at']),
+            'all_day' => (bool) ($data['all_day'] ?? false),
             'recurrence' => $recurrence,
             'recurrence_interval' => $recurrence === 'none' ? 1 : ($data['recurrence_interval'] ?? 1),
             'recurrence_until' => $recurrence === 'none' ? null : Time::toDate($data['recurrence_until'] ?? null),

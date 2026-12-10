@@ -68,6 +68,26 @@ class EventApiTest extends TestCase
             ->assertJsonPath('data.events.0.color', 'pink');
     }
 
+    public function test_all_day_events_span_days_and_never_clash(): void
+    {
+        $this->postJson('/api/v1/events', [
+            'title' => 'Trip',
+            'all_day' => true,
+            'starts_at' => '2027-01-12T00:00:00Z',
+            'ends_at' => '2027-01-15T00:00:00Z',
+        ])->assertCreated()->assertJsonPath('data.all_day', true);
+        $this->postJson('/api/v1/events', [
+            'title' => 'Meeting',
+            'starts_at' => '2027-01-13T10:00:00Z',
+            'ends_at' => '2027-01-13T11:00:00Z',
+        ])->assertCreated()->assertJsonPath('data.all_day', false);
+
+        $window = $this->getJson('/api/v1/calendar?from='.urlencode('2027-01-12T00:00:00Z').'&to='.urlencode('2027-01-16T00:00:00Z'))->assertOk();
+
+        $this->assertSame([true, false], $window->json('data.events.*.all_day'));
+        $this->assertSame([], $window->json('data.conflicts'));
+    }
+
     public function test_only_palette_colours_are_accepted(): void
     {
         $this->postJson('/api/v1/events', [

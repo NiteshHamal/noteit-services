@@ -28,6 +28,7 @@ class EventUpdateRequest extends FormRequest
             'color' => ['sometimes', 'nullable', Rule::in(Event::COLORS)],
             'starts_at' => ['sometimes', 'required', 'date'],
             'ends_at' => ['sometimes', 'required', 'date'],
+            'all_day' => ['sometimes', 'boolean'],
             'recurrence' => ['sometimes', Rule::in(Event::RECURRENCES)],
             'recurrence_interval' => ['sometimes', 'integer', 'min:1', 'max:52'],
             'recurrence_until' => ['sometimes', 'nullable', 'date'],

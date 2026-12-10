@@ -26,6 +26,7 @@ class Event extends Model
             'ends_at' => 'datetime',
             'recurrence_until' => 'date',
             'recurrence_interval' => 'integer',
+            'all_day' => 'boolean',
         ];
     }
 

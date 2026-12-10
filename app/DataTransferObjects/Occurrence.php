@@ -18,14 +18,15 @@ final readonly class Occurrence
         public CarbonImmutable $end,
         public bool $isRecurring,
         public ?string $color = null,
+        public bool $allDay = false,
     ) {}
 
-    public static function of(int $eventId, int $userId, string $title, DateTimeInterface $start, DateTimeInterface $end, bool $isRecurring, ?string $color = null): self
+    public static function of(int $eventId, int $userId, string $title, DateTimeInterface $start, DateTimeInterface $end, bool $isRecurring, ?string $color = null, bool $allDay = false): self
     {
-        return new self($eventId, $userId, $title, CarbonImmutable::instance($start)->utc(), CarbonImmutable::instance($end)->utc(), $isRecurring, $color);
+        return new self($eventId, $userId, $title, CarbonImmutable::instance($start)->utc(), CarbonImmutable::instance($end)->utc(), $isRecurring, $color, $allDay);
     }
 
-    /** @return array{event_id: int, title: string, start: string, end: string, is_recurring: bool, color: ?string} */
+    /** @return array{event_id: int, title: string, start: string, end: string, is_recurring: bool, color: ?string, all_day: bool} */
     public function toArray(): array
     {
         return [
@@ -35,6 +36,7 @@ final readonly class Occurrence
             'end' => $this->end->format(DATE_ATOM),
             'is_recurring' => $this->isRecurring,
             'color' => $this->color,
+            'all_day' => $this->allDay,
         ];
     }
 }

@@ -63,7 +63,7 @@ class CalendarService
             );
 
             foreach ($expanded as $slot) {
-                $occurrences[] = Occurrence::of($event->id, $event->user_id, $event->title, $slot['start'], $slot['end'], $event->isRecurring(), $event->color);
+                $occurrences[] = Occurrence::of($event->id, $event->user_id, $event->title, $slot['start'], $slot['end'], $event->isRecurring(), $event->color, (bool) $event->all_day);
             }
         }
 
@@ -79,13 +79,15 @@ class CalendarService
     private function findConflicts(array $occurrences): array
     {
         // ConflictService works on plain arrays (so it stays framework-free); keep a handle to each DTO.
+        // All-day events (a holiday, a trip) sit alongside the day's plans, so they never clash.
+        $timed = array_filter($occurrences, fn (Occurrence $o) => ! $o->allDay);
         $input = array_map(fn (Occurrence $o, int $i) => [
             'event_id' => $o->eventId,
             'title' => $o->title,
             'start' => $o->start,
             'end' => $o->end,
             'index' => $i,
-        ], $occurrences, array_keys($occurrences));
+        ], $timed, array_keys($timed));
 
         return array_map(fn (array $pair) => [
             'first' => $occurrences[$pair['first']['index']],

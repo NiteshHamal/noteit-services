@@ -25,6 +25,7 @@ class EventStoreRequest extends FormRequest
             'color' => ['nullable', Rule::in(Event::COLORS)],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
+            'all_day' => ['sometimes', 'boolean'],
             'recurrence' => ['sometimes', Rule::in(Event::RECURRENCES)],
             'recurrence_interval' => ['sometimes', 'integer', 'min:1', 'max:52'],
             'recurrence_until' => ['nullable', 'date', 'after_or_equal:starts_at'],
