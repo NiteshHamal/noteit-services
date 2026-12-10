@@ -22,6 +22,7 @@ class EventStoreRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'color' => ['nullable', Rule::in(Event::COLORS)],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'recurrence' => ['sometimes', Rule::in(Event::RECURRENCES)],

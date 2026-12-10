@@ -63,7 +63,7 @@ class CalendarService
             );
 
             foreach ($expanded as $slot) {
-                $occurrences[] = Occurrence::of($event->id, $event->user_id, $event->title, $slot['start'], $slot['end'], $event->isRecurring());
+                $occurrences[] = Occurrence::of($event->id, $event->user_id, $event->title, $slot['start'], $slot['end'], $event->isRecurring(), $event->color);
             }
         }
 

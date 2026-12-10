@@ -25,6 +25,7 @@ class EventUpdateRequest extends FormRequest
         return [
             'title' => ['sometimes', 'required', 'string', 'max:150'],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'color' => ['sometimes', 'nullable', Rule::in(Event::COLORS)],
             'starts_at' => ['sometimes', 'required', 'date'],
             'ends_at' => ['sometimes', 'required', 'date'],
             'recurrence' => ['sometimes', Rule::in(Event::RECURRENCES)],

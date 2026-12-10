@@ -14,6 +14,9 @@ class Event extends Model
 
     public const RECURRENCES = ['none', 'daily', 'weekly', 'monthly'];
 
+    /** The colours an event can be shown in (the app's palette). */
+    public const COLORS = ['blue', 'purple', 'green', 'orange', 'pink', 'teal', 'brown', 'red'];
+
     protected $guarded = ['id'];
 
     protected function casts(): array

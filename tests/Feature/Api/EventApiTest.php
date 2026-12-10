@@ -50,6 +50,34 @@ class EventApiTest extends TestCase
             ->assertJsonPath('data.recurrence_until', '2027-04-01');
     }
 
+    public function test_an_event_keeps_the_colour_picked_for_it(): void
+    {
+        $id = $this->postJson('/api/v1/events', [
+            'title' => 'Gym',
+            'color' => 'green',
+            'starts_at' => '2027-01-12T18:00:00Z',
+            'ends_at' => '2027-01-12T19:00:00Z',
+        ])->assertCreated()->assertJsonPath('data.color', 'green')->json('data.id');
+
+        $this->patchJson('/api/v1/events/'.$id, ['color' => null])->assertOk()->assertJsonPath('data.color', null);
+
+        $this->getJson('/api/v1/calendar?from='.urlencode('2027-01-12T00:00:00Z').'&to='.urlencode('2027-01-13T00:00:00Z'))
+            ->assertOk()->assertJsonPath('data.events.0.color', null);
+        $this->patchJson('/api/v1/events/'.$id, ['color' => 'pink'])->assertOk();
+        $this->getJson('/api/v1/calendar?from='.urlencode('2027-01-12T00:00:00Z').'&to='.urlencode('2027-01-13T00:00:00Z'))
+            ->assertJsonPath('data.events.0.color', 'pink');
+    }
+
+    public function test_only_palette_colours_are_accepted(): void
+    {
+        $this->postJson('/api/v1/events', [
+            'title' => 'Gym',
+            'color' => '#ff0000',
+            'starts_at' => '2027-01-12T18:00:00Z',
+            'ends_at' => '2027-01-12T19:00:00Z',
+        ])->assertUnprocessable()->assertJsonValidationErrors('color');
+    }
+
     public function test_end_must_be_after_start(): void
     {
         $this->postJson('/api/v1/events', [

@@ -37,6 +37,7 @@ class EventService
             'user_id' => $user->id,
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
+            'color' => $data['color'] ?? null,
             'starts_at' => Time::toUtc($data['starts_at']),
             'ends_at' => Time::toUtc($data['ends_at']),
             'recurrence' => $recurrence,
