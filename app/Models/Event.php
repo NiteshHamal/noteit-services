@@ -17,6 +17,9 @@ class Event extends Model
     /** The colours an event can be shown in (the app's palette). */
     public const COLORS = ['blue', 'purple', 'green', 'orange', 'pink', 'teal', 'brown', 'red'];
 
+    /** Reminder choices: minutes before the start (0 = when it starts; 1440 = a day before). */
+    public const REMINDERS = [0, 5, 10, 15, 30, 60, 120, 1440];
+
     protected $guarded = ['id'];
 
     protected function casts(): array
@@ -27,13 +30,14 @@ class Event extends Model
             'recurrence_until' => 'date',
             'recurrence_interval' => 'integer',
             'all_day' => 'boolean',
+            'reminder_minutes' => 'integer',
         ];
     }
 
     /** Free-text search (scopeSearch) looks at the title and the description. */
     protected function searchColumns(): array
     {
-        return ['title', 'description'];
+        return ['title', 'description', 'location'];
     }
 
     public function user(): BelongsTo

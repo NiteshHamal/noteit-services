@@ -88,6 +88,37 @@ class EventApiTest extends TestCase
         $this->assertSame([], $window->json('data.conflicts'));
     }
 
+    public function test_an_event_has_a_location_and_a_reminder(): void
+    {
+        $id = $this->postJson('/api/v1/events', [
+            'title' => 'Dentist',
+            'location' => 'Main Street Clinic',
+            'reminder_minutes' => 30,
+            'starts_at' => '2027-01-12T09:00:00Z',
+            'ends_at' => '2027-01-12T10:00:00Z',
+        ])->assertCreated()
+            ->assertJsonPath('data.location', 'Main Street Clinic')
+            ->assertJsonPath('data.reminder_minutes', 30)
+            ->json('data.id');
+
+        $this->getJson('/api/v1/calendar?from='.urlencode('2027-01-12T00:00:00Z').'&to='.urlencode('2027-01-13T00:00:00Z'))
+            ->assertJsonPath('data.events.0.location', 'Main Street Clinic')
+            ->assertJsonPath('data.events.0.reminder_minutes', 30);
+
+        $this->patchJson('/api/v1/events/'.$id, ['reminder_minutes' => null, 'location' => null])
+            ->assertOk()->assertJsonPath('data.reminder_minutes', null)->assertJsonPath('data.location', null);
+    }
+
+    public function test_reminders_are_limited_to_the_offered_choices(): void
+    {
+        $this->postJson('/api/v1/events', [
+            'title' => 'Dentist',
+            'reminder_minutes' => 7,
+            'starts_at' => '2027-01-12T09:00:00Z',
+            'ends_at' => '2027-01-12T10:00:00Z',
+        ])->assertUnprocessable()->assertJsonValidationErrors('reminder_minutes');
+    }
+
     public function test_only_palette_colours_are_accepted(): void
     {
         $this->postJson('/api/v1/events', [

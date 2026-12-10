@@ -26,6 +26,8 @@ class EventUpdateRequest extends FormRequest
             'title' => ['sometimes', 'required', 'string', 'max:150'],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'color' => ['sometimes', 'nullable', Rule::in(Event::COLORS)],
+            'location' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'reminder_minutes' => ['sometimes', 'nullable', 'integer', Rule::in(Event::REMINDERS)],
             'starts_at' => ['sometimes', 'required', 'date'],
             'ends_at' => ['sometimes', 'required', 'date'],
             'all_day' => ['sometimes', 'boolean'],

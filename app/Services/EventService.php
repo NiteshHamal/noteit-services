@@ -38,6 +38,8 @@ class EventService
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
             'color' => $data['color'] ?? null,
+            'location' => $data['location'] ?? null,
+            'reminder_minutes' => $data['reminder_minutes'] ?? null,
             'starts_at' => Time::toUtc($data['starts_at']),
             'ends_at' => Time::toUtc($data['ends_at']),
             'all_day' => (bool) ($data['all_day'] ?? false),

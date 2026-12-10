@@ -19,14 +19,16 @@ final readonly class Occurrence
         public bool $isRecurring,
         public ?string $color = null,
         public bool $allDay = false,
+        public ?string $location = null,
+        public ?int $reminderMinutes = null,
     ) {}
 
-    public static function of(int $eventId, int $userId, string $title, DateTimeInterface $start, DateTimeInterface $end, bool $isRecurring, ?string $color = null, bool $allDay = false): self
+    public static function of(int $eventId, int $userId, string $title, DateTimeInterface $start, DateTimeInterface $end, bool $isRecurring, ?string $color = null, bool $allDay = false, ?string $location = null, ?int $reminderMinutes = null): self
     {
-        return new self($eventId, $userId, $title, CarbonImmutable::instance($start)->utc(), CarbonImmutable::instance($end)->utc(), $isRecurring, $color, $allDay);
+        return new self($eventId, $userId, $title, CarbonImmutable::instance($start)->utc(), CarbonImmutable::instance($end)->utc(), $isRecurring, $color, $allDay, $location, $reminderMinutes);
     }
 
-    /** @return array{event_id: int, title: string, start: string, end: string, is_recurring: bool, color: ?string, all_day: bool} */
+    /** @return array{event_id: int, title: string, start: string, end: string, is_recurring: bool, color: ?string, all_day: bool, location: ?string, reminder_minutes: ?int} */
     public function toArray(): array
     {
         return [
@@ -37,6 +39,8 @@ final readonly class Occurrence
             'is_recurring' => $this->isRecurring,
             'color' => $this->color,
             'all_day' => $this->allDay,
+            'location' => $this->location,
+            'reminder_minutes' => $this->reminderMinutes,
         ];
     }
 }

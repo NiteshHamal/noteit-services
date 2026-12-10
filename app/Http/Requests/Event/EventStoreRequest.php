@@ -23,6 +23,8 @@ class EventStoreRequest extends FormRequest
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:2000'],
             'color' => ['nullable', Rule::in(Event::COLORS)],
+            'location' => ['nullable', 'string', 'max:200'],
+            'reminder_minutes' => ['nullable', 'integer', Rule::in(Event::REMINDERS)],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'all_day' => ['sometimes', 'boolean'],

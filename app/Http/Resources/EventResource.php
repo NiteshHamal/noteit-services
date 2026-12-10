@@ -19,6 +19,8 @@ class EventResource extends JsonResource
             'title' => $this->title,
             'description' => $this->description,
             'color' => $this->color,
+            'location' => $this->location,
+            'reminder_minutes' => $this->reminder_minutes,
             'starts_at' => $this->starts_at?->toIso8601String(),
             'ends_at' => $this->ends_at?->toIso8601String(),
             'all_day' => (bool) $this->all_day,
