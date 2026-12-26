@@ -34,7 +34,7 @@ render() {
 
 echo "== Checking images"
 check_image noteit-api "$API_TAG"
-check_image noteit-web "$WEB_TAG"
+check_image noteit-client "$WEB_TAG"
 
 echo "== Migrating the database"
 render k8s/00-config.yaml | kubectl apply -f -

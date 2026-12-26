@@ -15,7 +15,7 @@ Run every command from this `deploy` folder, in the same terminal window.
 
 Commit and push both repositories to `main`. In each repository on GitHub, wait for **Actions > Build image** to pass.
 
-Then make both packages public so AKS can download them: GitHub profile > **Packages** > `noteit-api` and `noteit-web` >
+Then make both packages public so AKS can download them: GitHub profile > **Packages** > `noteit-api` and `noteit-client` >
 **Package settings** > **Change visibility**. The images contain the application code, but no passwords or `.env` file.
 
 ## 2. Install the tools and sign in

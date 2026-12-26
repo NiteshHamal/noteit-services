@@ -31,7 +31,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: web
-          image: ghcr.io/niteshhamal/noteit-web:__WEB_TAG__
+          image: ghcr.io/niteshhamal/noteit-client:__WEB_TAG__
           env:
             - { name: SITE_ADDRESS, value: __HOST__ }
             - { name: API_UPSTREAM, value: "noteit-api:80" }
