@@ -1,0 +1,112 @@
+# The Laravel API: reachable only inside the cluster, scaled automatically on CPU.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noteit-api
+  namespace: noteit
+spec:
+  # No "replicas": the autoscaler below owns that number
+  selector:
+    matchLabels: { app: noteit-api }
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  template:
+    metadata:
+      labels: { app: noteit-api }
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: api
+          image: ghcr.io/niteshhamal/noteit-api:__API_TAG__
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: { name: noteit-config }
+            - secretRef: { name: noteit-secrets }
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { memory: 512Mi }
+          # Has the app started? Allows up to a minute.
+          startupProbe:
+            httpGet: { path: /up, port: 8080 }
+            periodSeconds: 3
+            failureThreshold: 20
+          # Is the app alive? If not, restart the container.
+          livenessProbe:
+            httpGet: { path: /up, port: 8080 }
+            periodSeconds: 20
+            timeoutSeconds: 5
+          # Can it reach MySQL? If not, send it no traffic.
+          readinessProbe:
+            httpGet: { path: /health, port: 8080 }
+            periodSeconds: 15
+            timeoutSeconds: 5
+          lifecycle:
+            preStop:
+              exec: { command: ["sleep", "5"] }
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: noteit-api
+  namespace: noteit
+spec:
+  selector: { app: noteit-api }
+  ports:
+    - port: 80
+      targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: noteit-api
+  namespace: noteit
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: noteit-api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: { type: Utilization, averageUtilization: 70 }
+---
+# The daily jobs from routes/console.php
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: noteit-cleanup
+  namespace: noteit
+spec:
+  schedule: "15 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: cleanup
+              image: ghcr.io/niteshhamal/noteit-api:__API_TAG__
+              args: ["sh", "-c", "php artisan sanctum:prune-expired --hours=720 && php artisan auth:clear-resets"]
+              envFrom:
+                - configMapRef: { name: noteit-config }
+                - secretRef: { name: noteit-secrets }
+              resources:
+                requests: { cpu: 50m, memory: 128Mi }
+                limits: { memory: 256Mi }
+              securityContext:
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }

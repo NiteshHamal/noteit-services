@@ -1,0 +1,75 @@
+# The React app and public entry point: Caddy serves the files, handles HTTPS and forwards /api to noteit-api.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: caddy-data # keeps the HTTPS certificate across restarts
+  namespace: noteit
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noteit-web
+  namespace: noteit
+spec:
+  # One replica: the certificate disk attaches to one node at a time
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: noteit-web }
+  template:
+    metadata:
+      labels: { app: noteit-web }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: web
+          image: ghcr.io/niteshhamal/noteit-web:__WEB_TAG__
+          env:
+            - { name: SITE_ADDRESS, value: __HOST__ }
+            - { name: API_UPSTREAM, value: "noteit-api:80" }
+          ports:
+            - containerPort: 8080
+            - containerPort: 8443
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8081 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8081 }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: config, mountPath: /config }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: caddy-data }
+        - name: config
+          emptyDir: {}
+---
+# Creates an Azure Load Balancer with a public IP and the name <label>.<region>.cloudapp.azure.com
+apiVersion: v1
+kind: Service
+metadata:
+  name: noteit-web
+  namespace: noteit
+  annotations:
+    service.beta.kubernetes.io/azure-dns-label-name: __DNS_LABEL__
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local # keeps the visitor's IP address, which the login rate limit uses
+  selector: { app: noteit-web }
+  ports:
+    - { name: http, port: 80, targetPort: 8080 }
+    - { name: https, port: 443, targetPort: 8443 }

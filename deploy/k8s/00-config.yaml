@@ -1,0 +1,23 @@
+# Non-secret settings. APP_KEY and the database login are in the Secret "noteit-secrets" (see README).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: noteit-config
+  namespace: noteit
+data:
+  APP_NAME: NoteIt
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_URL: https://__HOST__
+  FRONTEND_URL: https://__HOST__
+  SANCTUM_STATEFUL_DOMAINS: __HOST__
+  SESSION_DRIVER: database
+  SESSION_SECURE_COOKIE: "true"
+  CACHE_STORE: database
+  LOG_CHANNEL: stderr
+  LOG_LEVEL: info
+  DB_CONNECTION: mysql
+  DB_PORT: "3306"
+  DB_DATABASE: noteit
+  # Azure MySQL only accepts TLS connections
+  MYSQL_ATTR_SSL_CA: /etc/ssl/certs/ca-certificates.crt
