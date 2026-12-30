@@ -33,17 +33,18 @@ regions**. Set `LOCATION` and `SUFFIX` in `settings.sh`, then check that the VM 
 
 ```bash
 source settings.sh
-az vm list-skus -l $LOCATION --size Standard_B2 --query "[?length(restrictions)==\`0\`].name" -o tsv
+az vm list-skus -l $LOCATION --size Standard_D2 --query "[?length(restrictions)==\`0\`].name" -o tsv
 ```
 
-If `NODE_SIZE` is not listed, use another size with at least 2 vCPUs and 4 GB of memory, then run `source settings.sh` again.
+If `NODE_SIZE` is not listed, use another D-series size with at least 2 vCPUs and 4 GB of memory (the portal rejects B-series
+for the main node pool). Check that its family has quota with `az vm list-usage -l $LOCATION -o table`, then run `source settings.sh` again.
 
 ## 4. Create the Azure resources (once)
 
 ```bash
 for p in ContainerService DBforMySQL Network Compute Storage; do az provider register -n Microsoft.$p --wait; done
 az group create -n $RG -l $LOCATION
-az aks create -g $RG -n $AKS -l $LOCATION --tier free --node-count 1 --node-vm-size $NODE_SIZE --generate-ssh-keys
+az aks create -g $RG -n $AKS -l $LOCATION --tier free --node-count 1 --node-vm-size $NODE_SIZE --node-osdisk-size 32 --generate-ssh-keys
 az aks get-credentials -g $RG -n $AKS
 ```
 
@@ -51,7 +52,7 @@ The database:
 
 ```bash
 DB_PASSWORD="Nt1-$(openssl rand -hex 16)"
-az mysql flexible-server create -g $RG -n $MYSQL -l $LOCATION --tier Burstable --sku-name Standard_B1ms --storage-size 20 --admin-user noteitadmin --admin-password "$DB_PASSWORD" --public-access None
+az mysql flexible-server create -g $RG -n $MYSQL -l $LOCATION --tier Burstable --sku-name Standard_B1ms --storage-size 32 --admin-user noteitadmin --admin-password "$DB_PASSWORD" --public-access None
 az mysql flexible-server db create -g $RG -s $MYSQL -d noteit
 ```
 
